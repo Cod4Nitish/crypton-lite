@@ -1,6 +1,13 @@
 # Crypton Lite
 
 **A private AI assistant that runs on your own laptop and listens to your voice.**
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![Ollama](https://img.shields.io/badge/LLM-Ollama%20(local)-black)
+
+
 Built for **CRYPTON: Speed of Thought** (WeMakeDevs, 31 Oct 2026).
 
 Say "Create preparation tasks based on the event agenda document" and a small local model reads your PDF, creates the tasks, and answers with citations that point to the exact page. Say "Open calculator" and it opens it. Ask "best laptop under 50k" and it researches the live web. Your documents, tasks and database never leave the machine.
@@ -50,6 +57,9 @@ voice/text -> route skill -> local LLM (Ollama) -> validated tool call -> result
 
 More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/MODEL_QUANTIZATION.md](docs/MODEL_QUANTIZATION.md), [docs/SKILL_WORKFLOW.md](docs/SKILL_WORKFLOW.md).
 
+## Tech stack
+FastAPI + Uvicorn · LangGraph · Ollama (`qwen3.5:4b`, embeddings `nomic-embed-text`) · ChromaDB · SQLite · pypdf · httpx (Anakin.io) · React + TypeScript (Vite) · pytest
+
 ## Safety
 - **File access is read-only and fenced.** Only Desktop, Documents, Downloads, Pictures, Videos and the project folder; `.env`, SSH/AWS keys and AppData are refused; programs and scripts are never opened. After any refused or failed action the agent stops instead of trying other tools.
 - **Computer control is not a shell.** The model can only choose a name from a fixed list of apps and folders (or give an `http(s)` URL). Nothing it writes is executed as a command. See `backend/system.py`.
@@ -67,9 +77,23 @@ python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 ollama pull qwen3.5:4b
 ollama pull nomic-embed-text
-copy .env.example .env        # then put your Anakin key after ANAKIN_API_KEY=
+Set-Content .env "ANAKIN_API_KEY=your-anakin-key"   # optional, see below
 .venv\Scripts\python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
+<!-- TODO: the repo has no .env.example; consider committing one with ANAKIN_API_KEY= so setup matches other projects. -->
+
+**Environment variables** (all optional):
+
+| Variable | Purpose |
+|---|---|
+| `ANAKIN_API_KEY` | Anakin.io key for web search (read from the environment or the project `.env`) |
+| `OLLAMA_URL` | Ollama server, default `http://127.0.0.1:11434` |
+| `CRYPTON_MODEL` / `CRYPTON_EMBED_MODEL` | Chat and embedding models, default `qwen3.5:4b` / `nomic-embed-text` |
+| `CRYPTON_DB` / `CRYPTON_CHROMA` | SQLite file and ChromaDB folder locations |
+| `CRYPTON_MAX_DISTANCE` | RAG relevance threshold, default `0.455` |
+| `ANAKIN_BASE_URL` / `ANAKIN_TIMEOUT` | Anakin API base URL and timeout in seconds |
+
+Only `ANAKIN_API_KEY` is read from `.env`; set the others in the shell environment.
 Open http://localhost:8000 and click **Advanced -> Prepare demo (sample data)** to load a sample agenda and tasks. Send "list my tasks" once to warm the model (the first reply takes a few seconds).
 
 Get an Anakin key at [anakin.io](https://anakin.io). Without one, the agent still does everything except web search, and tells you so.
@@ -81,6 +105,7 @@ Install it as an app: in Chrome or Edge click the install icon in the address ba
 .venv\Scripts\python -m pytest -q
 ```
 96 tests pass offline; the `test_live_*` files also need Ollama running.
+<!-- TODO: re-run pytest and confirm the "96" count (the test files define 74 offline test functions, some parametrized). -->
 
 ## Project layout
 | Path | Purpose |
@@ -99,3 +124,6 @@ Known limits and honest status: [PROJECT_STATUS.md](PROJECT_STATUS.md). Demo scr
 1. Create a branch: `git checkout -b feature/your-change`
 2. Run the tests.
 3. Open a pull request into `main`.
+
+## License
+Released under the [MIT License](LICENSE).
